@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$publishDirectory = Join-Path $repositoryRoot "artifacts/publish"
+$publishDirectory = Join-Path $repositoryRoot "artifacts/release"
 
 if (Test-Path $publishDirectory) {
     Remove-Item $publishDirectory -Recurse -Force
@@ -9,23 +9,21 @@ if (Test-Path $publishDirectory) {
 dotnet publish (Join-Path $repositoryRoot "src/Ultron.Desktop/Ultron.Desktop.csproj") `
     --configuration Release `
     --runtime win-x64 `
-    --self-contained false `
-    --output $publishDirectory
+    --self-contained true `
+    --output $publishDirectory `
+    -p:PublishSingleFile=true `
+    -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:EnableCompressionInSingleFile=true `
+    -p:DebugSymbols=false `
+    -p:DebugType=None
 
 if ($LASTEXITCODE -ne 0) {
-    throw "Der Windows-Release-Build ist fehlgeschlagen (Exitcode $LASTEXITCODE)."
+    throw "Der eigenständige Windows-Release-Build ist fehlgeschlagen (Exitcode $LASTEXITCODE)."
 }
 
-$packageFiles = @(
-    "ULTRON AI.deps.json",
-    "ULTRON AI.exe",
-    "ULTRON AI.dll",
-    "ULTRON AI.runtimeconfig.json",
-    "Ultron.Core.dll"
-) | ForEach-Object { Join-Path $publishDirectory $_ }
+$executable = Join-Path $publishDirectory "ULTRON AI.exe"
+if (-not (Test-Path $executable)) {
+    throw "Der Publish hat keine ausführbare Datei erzeugt: $executable"
+}
 
-Compress-Archive `
-    -Path $packageFiles `
-    -DestinationPath (Join-Path $repositoryRoot "artifacts/ULTRON-AI-win-x64-framework-dependent.zip") `
-    -CompressionLevel Optimal `
-    -Force
+"Eigenständige ULTRON-EXE: {0:N1} MB" -f ((Get-Item $executable).Length / 1MB)

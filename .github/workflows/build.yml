@@ -3,6 +3,7 @@ name: Build
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -17,3 +18,43 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build ULTRON.sln --configuration Release
       - run: dotnet run --project tests/Ultron.SmokeTests --configuration Release
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish self-contained Windows executable
+        run: >-
+          dotnet publish src/Ultron.Desktop/Ultron.Desktop.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          --output artifacts/release
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugSymbols=false
+          -p:DebugType=None
+      - name: Report executable size
+        shell: pwsh
+        run: |
+          $exe = Get-Item "artifacts/release/ULTRON AI.exe"
+          "Self-contained Windows x64 EXE: {0:N1} MB" -f ($exe.Length / 1MB) >> $env:GITHUB_STEP_SUMMARY
+      - name: Publish downloadable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" `
+            "artifacts/release/ULTRON AI.exe#ULTRON-AI-win-x64.exe" `
+            --repo "$env:GITHUB_REPOSITORY" `
+            --title "ULTRON AI $env:GITHUB_REF_NAME" `
+            --prerelease `
+            --notes "Eigenständige Windows-x64-Anwendung als einzelne EXE. Keine separate .NET-Installation erforderlich. Geplante Sprach- und KI-Funktionen sind noch nicht implementiert."

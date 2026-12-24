@@ -3,6 +3,10 @@
 
 Schlanke, deutschsprachige Windows-Desktop-App als lokale Basis für einen modularen persönlichen Assistenten. Die Anwendung und ihre Aufgabenverwaltung benötigen keine KI-API, Cloudverbindung oder großen Modelldownloads.
 
+## Windows-Download
+
+Die eigenständige Windows-x64-EXE wird nach erfolgreichem Windows-Build als einzelner Download unter [GitHub Releases](https://github.com/HitmanOG1/Ai-Betriebssystem-Assistent/releases) bereitgestellt. Sie enthält die benötigte .NET-Runtime und benötigt keine separate .NET-Installation. Herunterladen, entpacken falls vom Browser nötig, und `ULTRON-AI-win-x64.exe` doppelklicken.
+
 ## Projektstand
 
 **Phase 1 – Grundgerüst:** WPF-Oberfläche im dunklen ULTRON-Design, Navigation für die geplanten Module, Windows-Systemstatus (CPU/RAM), lokale Aufgabenverwaltung mit atomarer JSON-Speicherung, Speicherübersicht, sichere Cache-Löschung und Starter für Standardbrowser und Dokumente-Ordner. Das schwebende Orb unten rechts zeigt einen echten, lokal gemessenen Pegel des Windows-Standardmikrofons; Gerätewechsel werden während des Tests erkannt. Die Anzeige startet nur nach Klick, stoppt beim Schließen und speichert oder überträgt kein Audio.
@@ -31,7 +35,7 @@ Aufgaben liegen in `%LOCALAPPDATA%\ULTRON AI\tasks.json`. Der Cache wird nicht a
 
 ## Speicher
 
-Es werden keine NuGet-Abhängigkeiten, Modelle, Audioaufzeichnungen oder externen Komponenten mitgeliefert. Der frameworkabhängige Windows-x64-Publish umfasst hier rund 288 KB (ZIP ohne Symbole ca. 100 KB); das ist nur der ULTRON-Anwendungspayload, nicht die .NET Desktop Runtime. Die Größe eines vollständigen Installers wurde nicht gemessen, da Inno Setup und ein Windows-System in dieser Umgebung nicht verfügbar sind.
+Es werden keine zusätzlichen NuGet-Pakete, Modelle, Audioaufzeichnungen oder externen Komponenten benötigt. Die selbstenthaltende EXE bündelt die .NET-Runtime; ihre tatsächliche Größe wird vom Windows-Release-Build ermittelt und im GitHub-Actions-Lauf protokolliert.
 
 ## Roadmap
 
@@ -43,4 +47,4 @@ Es werden keine NuGet-Abhängigkeiten, Modelle, Audioaufzeichnungen oder externe
 
 ## Windows-Veröffentlichung
 
-`scripts/publish-windows.ps1` erstellt einen frameworkabhängigen x64-Release unter `artifacts/publish` und ein ZIP unter `artifacts/ULTRON-AI-win-x64-framework-dependent.zip`. Für einen Installer kann danach `installer/ULTRON.iss` mit Inno Setup kompiliert werden. Auf dem Ziel-PC wird das .NET-10-Desktop-Runtime benötigt. Installer-Erstellung und Windows-Runtime wurden in der aktuellen Linux-Umgebung noch nicht ausgeführt.
+Auf Windows erzeugt `scripts/publish-windows.ps1` eine einzelne, selbstenthaltende x64-EXE unter `artifacts/release`. Versions-Tags `v*` lösen außerdem einen Release-Build auf Windows und das Hochladen dieser EXE zu GitHub Releases aus.
