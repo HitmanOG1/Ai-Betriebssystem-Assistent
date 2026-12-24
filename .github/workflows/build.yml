@@ -35,6 +35,23 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: pwsh
         run: Move-Item "artifacts/release/ULTRON AI.exe" "artifacts/release/ULTRON-AI-win-x64.exe"
+      - name: Smoke-test executable startup
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $process = Start-Process "artifacts/release/ULTRON-AI-win-x64.exe" -PassThru
+          try {
+            Start-Sleep -Seconds 8
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "ULTRON exited during startup with code $($process.ExitCode)."
+            }
+          }
+          finally {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
+          }
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
