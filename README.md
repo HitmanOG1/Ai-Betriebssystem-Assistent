@@ -1,4 +1,5 @@
-# ULTRON AI
+# Ai-Betriebssystem-Assistent
+## ULTRON AI
 
 Schlanke, deutschsprachige Windows-Desktop-App als lokale Basis für einen modularen persönlichen Assistenten. Die Anwendung und ihre Aufgabenverwaltung benötigen keine KI-API, Cloudverbindung oder großen Modelldownloads.
 
