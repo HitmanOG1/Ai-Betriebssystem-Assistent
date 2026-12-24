@@ -4,6 +4,17 @@
         Title="ULTRON AI" Height="820" Width="1360" MinHeight="640" MinWidth="980"
         Background="{StaticResource BackgroundBrush}" Foreground="#F3F4F6"
         WindowStartupLocation="CenterScreen">
+    <Window.Triggers>
+        <EventTrigger RoutedEvent="{x:Static FrameworkElement.LoadedEvent}">
+            <BeginStoryboard>
+                <Storyboard RepeatBehavior="Forever">
+                    <DoubleAnimation Storyboard.TargetName="OrbitRing"
+                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                     From="0" To="360" Duration="0:0:24" />
+                </Storyboard>
+            </BeginStoryboard>
+        </EventTrigger>
+    </Window.Triggers>
     <Window.DataContext>
         <viewModels:MainViewModel xmlns:viewModels="clr-namespace:Ultron.Desktop.ViewModels" />
     </Window.DataContext>
@@ -50,7 +61,8 @@
                 <TextBlock Text="{Binding SelectedSection}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Grid Grid.Row="1">
+            <ScrollViewer Margin="0,0,0,112" VerticalScrollBarVisibility="Auto">
                 <Grid Margin="0,14,0,18">
                     <StackPanel Visibility="{Binding IsDashboard, Converter={StaticResource BooleanToVisibility}}">
                         <Border Background="#191C23" CornerRadius="14" Padding="26" Margin="0,0,0,18">
@@ -154,8 +166,12 @@
                         <TextBlock Text="ULTRON lädt nichts ohne deine Zustimmung herunter. Derzeit sind keine optionalen Komponenten installiert."
                                    Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,20" />
                         <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="18" Margin="0,0,0,10">
-                            <StackPanel><TextBlock Text="Windows-Spracherkennung und TTS" FontSize="15" FontWeight="SemiBold" />
-                                <TextBlock Text="Noch nicht implementiert · kein zusätzlicher Speicher belegt" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" /></StackPanel>
+                            <StackPanel><TextBlock Text="Mikrofonpegel · Windows-Standardgerät" FontSize="15" FontWeight="SemiBold" />
+                                <TextBlock Text="Lokal messbar über den Orb; keine Aufnahme oder Übertragung. Sprach-zu-Text und TTS sind noch nicht eingerichtet."
+                                           Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,10" />
+                                <Button Content="Windows-Mikrofoneinstellungen öffnen" Command="{Binding OpenSoundSettingsCommand}"
+                                        HorizontalAlignment="Left" />
+                            </StackPanel>
                         </Border>
                         <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="18">
                             <StackPanel><TextBlock Text="Lokales Sprachmodell / Wake Word" FontSize="15" FontWeight="SemiBold" />
@@ -203,6 +219,59 @@
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,13"
+                        Background="#E512151B" BorderBrush="#49383D46" BorderThickness="1"
+                        CornerRadius="13" Padding="12" Panel.ZIndex="10">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Command="{Binding ToggleMicrophoneCommand}" ToolTip="Mikrofonpegel lokal testen"
+                                Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,11,0">
+                            <Grid Width="62" Height="62">
+                                <Ellipse Stroke="#73505A65" StrokeThickness="1" Margin="1" />
+                                <Ellipse x:Name="OrbitRing" Stroke="#A8E43D48" StrokeThickness="1.5"
+                                         StrokeDashArray="1,3" Margin="7">
+                                    <Ellipse.RenderTransform>
+                                        <RotateTransform Angle="0" />
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <Ellipse Stroke="#AB343A43" StrokeThickness="1" Margin="14" />
+                                <Ellipse Fill="#E43D48" Opacity="{Binding MicrophoneGlowOpacity}" Margin="18" />
+                                <Ellipse Stroke="#E96A70" StrokeThickness="1.5" Margin="20"
+                                         RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding MicrophonePulseScale}"
+                                                        ScaleY="{Binding MicrophonePulseScale}" />
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <TextBlock Text="U" Foreground="#F36A70" FontSize="19" FontWeight="Light"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+                        <StackPanel Width="112" VerticalAlignment="Center">
+                            <TextBlock Text="ULTRON · LIVE INPUT" FontSize="8" FontWeight="Bold"
+                                       Foreground="#F36A70" />
+                            <TextBlock Text="{Binding MicrophoneState}" FontSize="10" Foreground="#D8DCE2"
+                                       TextTrimming="CharacterEllipsis" Margin="0,3,0,3" />
+                            <ItemsControl ItemsSource="{Binding MicrophoneBars}" Height="25"
+                                          VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="4" Height="{Binding}" CornerRadius="2"
+                                                Background="{StaticResource AccentBrush}"
+                                                Margin="1,0" VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding MicrophoneButtonLabel}" FontSize="8"
+                                       Foreground="#9299A6" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
             <Border Grid.Row="2" BorderBrush="#252932" BorderThickness="0,1,0,0" Padding="0,11,0,0">
                 <TextBlock Text="{Binding StatusMessage}" Foreground="#9299A6" FontSize="11" TextTrimming="CharacterEllipsis" />
             </Border>

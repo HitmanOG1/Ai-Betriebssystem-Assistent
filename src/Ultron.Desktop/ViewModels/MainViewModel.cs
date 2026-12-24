@@ -11,8 +11,9 @@ using Ultron.Desktop.Services;
 
 namespace Ultron.Desktop.ViewModels;
 
-public sealed class MainViewModel : INotifyPropertyChanged
+public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 {
+    private static readonly double[] MicBarWeights = [0.3, 0.48, 0.72, 0.9, 1, 0.81, 0.6, 0.42, 0.25];
     private static readonly string[] NavigationItems =
     [
         "Dashboard", "KI-Chat", "Sprachsteuerung", "Programme", "Spiele",
@@ -26,6 +27,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly SystemMetricsService _metrics = new();
     private readonly StorageOverviewService _storage = new();
     private readonly DispatcherTimer _timer;
+    private readonly DispatcherTimer _microphoneTimer;
+    private CoreAudioInputMeter? _microphone;
     private string _selectedSection = "Dashboard";
     private string _newTaskTitle = "";
     private string _statusMessage = "Lokaler Modus aktiv. Keine externe KI-Verbindung eingerichtet.";
@@ -38,11 +41,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _dataSize = "Nicht gemessen";
     private string _modelSize = "Nicht gemessen";
     private string _totalSize = "Nicht gemessen";
+    private string _microphoneState = "Mikrofon aus";
+    private string _microphoneButtonLabel = "Mikrofon testen";
+    private double _microphoneLevel;
 
     public MainViewModel()
     {
         Navigation = new ObservableCollection<string>(NavigationItems);
         Tasks = [];
+        MicrophoneBars = new ObservableCollection<double>(MicBarWeights.Select(_ => 3d));
         NavigateCommand = new RelayCommand(value =>
         {
             if (value is string section && Navigation.Contains(section))
@@ -60,11 +67,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
         });
         OpenBrowserCommand = new RelayCommand(_ => OpenBrowser());
         OpenDocumentsCommand = new RelayCommand(_ => OpenKnownFolder(Environment.SpecialFolder.MyDocuments));
+        OpenSoundSettingsCommand = new RelayCommand(_ => OpenWindowsSoundSettings());
         ClearCacheCommand = new RelayCommand(_ => ClearCache());
         RefreshStorageCommand = new RelayCommand(_ => RefreshStorage());
+        ToggleMicrophoneCommand = new RelayCommand(_ => ToggleMicrophoneMonitoring());
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _timer.Tick += (_, _) => RefreshSystemStatus();
         _timer.Start();
+        _microphoneTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+        _microphoneTimer.Tick += (_, _) => SampleMicrophone();
         RefreshSystemStatus();
         RefreshStorage();
         _ = LoadTasksAsync();
@@ -73,13 +84,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public ObservableCollection<string> Navigation { get; }
     public ObservableCollection<TaskItem> Tasks { get; }
+    public ObservableCollection<double> MicrophoneBars { get; }
     public ICommand NavigateCommand { get; }
     public ICommand AddTaskCommand { get; }
     public ICommand ToggleTaskCommand { get; }
     public ICommand OpenBrowserCommand { get; }
     public ICommand OpenDocumentsCommand { get; }
+    public ICommand OpenSoundSettingsCommand { get; }
     public ICommand ClearCacheCommand { get; }
     public ICommand RefreshStorageCommand { get; }
+    public ICommand ToggleMicrophoneCommand { get; }
 
     public string SelectedSection
     {
@@ -109,6 +123,23 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string DataSize { get => _dataSize; private set => SetField(ref _dataSize, value); }
     public string ModelSize { get => _modelSize; private set => SetField(ref _modelSize, value); }
     public string TotalSize { get => _totalSize; private set => SetField(ref _totalSize, value); }
+    public string MicrophoneState { get => _microphoneState; private set => SetField(ref _microphoneState, value); }
+    public string MicrophoneButtonLabel { get => _microphoneButtonLabel; private set => SetField(ref _microphoneButtonLabel, value); }
+    public double MicrophoneLevel
+    {
+        get => _microphoneLevel;
+        private set
+        {
+            if (SetField(ref _microphoneLevel, value))
+            {
+                OnPropertyChanged(nameof(MicrophonePulseScale));
+                OnPropertyChanged(nameof(MicrophoneGlowOpacity));
+                UpdateMicrophoneBars();
+            }
+        }
+    }
+    public double MicrophonePulseScale => 1 + (MicrophoneLevel * 0.38);
+    public double MicrophoneGlowOpacity => 0.08 + (MicrophoneLevel * 0.24);
     public bool IsDashboard => SelectedSection == "Dashboard";
     public bool IsTasks => SelectedSection == "Aufgaben";
     public bool IsSettings => SelectedSection == "Einstellungen";
@@ -179,6 +210,88 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    private void ToggleMicrophoneMonitoring()
+    {
+        if (_microphone is not null)
+        {
+            StopMicrophoneMonitoring("Mikrofonpegel-Messung beendet.");
+            return;
+        }
+
+        try
+        {
+            _microphone = new CoreAudioInputMeter();
+            MicrophoneState = "Windows-Standardmikrofon · lokal";
+            MicrophoneButtonLabel = "Mikrofon stoppen";
+            StatusMessage = "Mikrofonpegel wird lokal gemessen. Es wird kein Audio aufgenommen oder übertragen.";
+            _microphoneTimer.Start();
+        }
+        catch (Exception exception)
+        {
+            MicrophoneState = "Mikrofon nicht verfügbar";
+            MicrophoneButtonLabel = "Erneut testen";
+            StatusMessage = $"Mikrofon konnte nicht aktiviert werden: {exception.Message}";
+        }
+    }
+
+    private void SampleMicrophone()
+    {
+        if (_microphone is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var peak = _microphone.ReadPeak();
+            var normalized = Math.Clamp(peak * 3.5, 0, 1);
+            MicrophoneLevel = normalized > MicrophoneLevel
+                ? normalized
+                : MicrophoneLevel * 0.72;
+        }
+        catch (Exception exception)
+        {
+            StopMicrophoneMonitoring($"Mikrofon wurde getrennt oder ist nicht verfügbar: {exception.Message}");
+        }
+    }
+
+    private void UpdateMicrophoneBars()
+    {
+        for (var index = 0; index < MicBarWeights.Length; index++)
+        {
+            MicrophoneBars[index] = 3 + (MicrophoneLevel * 25 * MicBarWeights[index]);
+        }
+    }
+
+    private void StopMicrophoneMonitoring(string statusMessage)
+    {
+        _microphoneTimer.Stop();
+        var microphone = _microphone;
+        _microphone = null;
+        MicrophoneLevel = 0;
+        MicrophoneState = "Mikrofon aus";
+        MicrophoneButtonLabel = "Mikrofon testen";
+
+        try
+        {
+            microphone?.Dispose();
+            StatusMessage = statusMessage;
+        }
+        catch (Exception exception)
+        {
+            StatusMessage = $"Mikrofon konnte nicht sauber getrennt werden: {exception.Message}";
+        }
+    }
+
+    public void Dispose()
+    {
+        _timer.Stop();
+        if (_microphone is not null)
+        {
+            StopMicrophoneMonitoring("ULTRON beendet die Mikrofonpegel-Messung.");
+        }
+    }
+
     private void OpenBrowser()
     {
         try
@@ -213,6 +326,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception exception)
         {
             StatusMessage = $"Ordner konnte nicht geöffnet werden: {exception.Message}";
+        }
+    }
+
+    private void OpenWindowsSoundSettings()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:sound")
+            {
+                UseShellExecute = true
+            });
+            StatusMessage = "Windows-Soundeinstellungen geöffnet. ULTRON folgt dem dort gewählten Standardmikrofon.";
+        }
+        catch (Exception exception)
+        {
+            StatusMessage = $"Windows-Soundeinstellungen konnten nicht geöffnet werden: {exception.Message}";
         }
     }
 
