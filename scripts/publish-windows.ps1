@@ -21,9 +21,11 @@ if ($LASTEXITCODE -ne 0) {
     throw "Der eigenständige Windows-Release-Build ist fehlgeschlagen (Exitcode $LASTEXITCODE)."
 }
 
-$executable = Join-Path $publishDirectory "ULTRON AI.exe"
-if (-not (Test-Path $executable)) {
-    throw "Der Publish hat keine ausführbare Datei erzeugt: $executable"
+$builtExecutable = Join-Path $publishDirectory "ULTRON AI.exe"
+if (-not (Test-Path $builtExecutable)) {
+    throw "Der Publish hat keine ausführbare Datei erzeugt: $builtExecutable"
 }
 
+$executable = Join-Path $publishDirectory "ULTRON-AI-win-x64.exe"
+Move-Item $builtExecutable $executable -Force
 "Eigenständige ULTRON-EXE: {0:N1} MB" -f ((Get-Item $executable).Length / 1MB)

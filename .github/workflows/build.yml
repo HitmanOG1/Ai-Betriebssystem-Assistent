@@ -31,16 +31,20 @@ jobs:
           -p:EnableCompressionInSingleFile=true
           -p:DebugSymbols=false
           -p:DebugType=None
+      - name: Give executable a download-friendly name
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: Move-Item "artifacts/release/ULTRON AI.exe" "artifacts/release/ULTRON-AI-win-x64.exe"
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
           name: ULTRON-AI-win-x64
-          path: artifacts/release/ULTRON AI.exe
+          path: artifacts/release/ULTRON-AI-win-x64.exe
           if-no-files-found: error
           retention-days: 90
       - name: Report executable size
         if: github.event_name != 'pull_request'
         shell: pwsh
         run: |
-          $exe = Get-Item "artifacts/release/ULTRON AI.exe"
+          $exe = Get-Item "artifacts/release/ULTRON-AI-win-x64.exe"
           "Self-contained Windows x64 EXE: {0:N1} MB" -f ($exe.Length / 1MB) >> $env:GITHUB_STEP_SUMMARY

@@ -5,7 +5,7 @@ Schlanke, deutschsprachige Windows-Desktop-App als lokale Basis für einen modul
 
 ## Windows-Download
 
-Die eigenständige Windows-x64-EXE wird nach erfolgreichem Windows-Build als einzelner Download unter [GitHub Releases](https://github.com/HitmanOG1/Ai-Betriebssystem-Assistent/releases) bereitgestellt. Sie enthält die benötigte .NET-Runtime und benötigt keine separate .NET-Installation. Herunterladen, entpacken falls vom Browser nötig, und `ULTRON-AI-win-x64.exe` doppelklicken.
+Die eigenständige Windows-x64-EXE ist als [ULTRON-AI-win-x64.exe herunterladen](https://github.com/HitmanOG1/Ai-Betriebssystem-Assistent/releases/download/v0.1.0-preview.1/ULTRON-AI-win-x64.exe) verfügbar. Sie enthält die benötigte .NET-Runtime und benötigt keine separate .NET-Installation. Herunterladen und doppelklicken.
 
 ## Projektstand
 
