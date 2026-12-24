@@ -50,7 +50,7 @@ Name: "desktopicon"; Description: "Desktop-Verknüpfung erstellen"; GroupDescrip
 Source: "$executable"; DestDir: "{app}"; DestName: "ULTRON-AI.exe"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\ULTRON AI"; Filename: "{app}\ULTRON-AI.exe"
+Name: "{group}\ULTRON AI"; Filename: "{app}\ULTRON-AI.exe"
 Name: "{autodesktop}\ULTRON AI"; Filename: "{app}\ULTRON-AI.exe"; Tasks: desktopicon
 
 [UninstallRun]
