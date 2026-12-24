@@ -29,3 +29,8 @@ if (-not (Test-Path $builtExecutable)) {
 $executable = Join-Path $publishDirectory "ULTRON-AI-win-x64.exe"
 Move-Item $builtExecutable $executable -Force
 "Eigenständige ULTRON-EXE: {0:N1} MB" -f ((Get-Item $executable).Length / 1MB)
+
+& (Join-Path $PSScriptRoot "create-installer.ps1")
+if ($LASTEXITCODE -ne 0) {
+    throw "Der ULTRON-Installer konnte nicht erstellt werden."
+}

@@ -183,6 +183,16 @@
                         <TextBlock Text="Speicher &amp; Datenschutz" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <TextBlock Text="Persönliche Aufgaben werden unter %LOCALAPPDATA%\ULTRON AI gespeichert. Sie werden niemals automatisch gelöscht."
                                    Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,18" />
+                        <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="18" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Windows-Start und Hintergrundbetrieb" FontSize="15" FontWeight="SemiBold" />
+                                <CheckBox Content="ULTRON bei der Windows-Anmeldung starten (minimiert im Infobereich)"
+                                          IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                          Foreground="#CFD3DA" Margin="0,12,0,0" />
+                                <TextBlock Text="Das Schließen- oder Minimieren-Symbol blendet das Fenster aus; ULTRON bleibt über das Tray-Symbol aktiv. Beenden geht über das Tray-Menü."
+                                           Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
                         <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="18">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,15">

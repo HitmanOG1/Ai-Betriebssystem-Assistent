@@ -35,33 +35,77 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: pwsh
         run: Move-Item "artifacts/release/ULTRON AI.exe" "artifacts/release/ULTRON-AI-win-x64.exe"
-      - name: Smoke-test executable startup
+      - name: Install Inno Setup
         if: github.event_name != 'pull_request'
         shell: pwsh
         run: |
-          $process = Start-Process "artifacts/release/ULTRON-AI-win-x64.exe" -PassThru
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup konnte nicht installiert werden." }
+      - name: Build per-user Windows installer
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: ./scripts/create-installer.ps1
+      - name: Smoke-test installer, background startup, and uninstall
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path "artifacts/installer/ULTRON-AI-Setup.exe").Path
+          $install = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($install.ExitCode -ne 0) {
+            throw "ULTRON Setup exited with code $($install.ExitCode)."
+          }
+
+          $installedExecutable = Join-Path $env:LOCALAPPDATA "Programs/ULTRON AI/ULTRON-AI.exe"
+          if (-not (Test-Path $installedExecutable)) {
+            throw "The installer did not create the expected per-user application."
+          }
+
+          $startMenuShortcut = Join-Path $env:APPDATA "Microsoft/Windows/Start Menu/Programs/ULTRON AI/ULTRON AI.lnk"
+          if (-not (Test-Path $startMenuShortcut)) {
+            throw "The installer did not create the expected Start Menu shortcut."
+          }
+
+          $process = Start-Process $installedExecutable -ArgumentList "--background" -PassThru
           try {
             Start-Sleep -Seconds 8
             $process.Refresh()
             if ($process.HasExited) {
-              throw "ULTRON exited during startup with code $($process.ExitCode)."
+              throw "ULTRON exited during background startup with code $($process.ExitCode)."
             }
           }
           finally {
             if (-not $process.HasExited) {
               Stop-Process -Id $process.Id -Force
+              Wait-Process -Id $process.Id -Timeout 10 -ErrorAction SilentlyContinue
             }
+          }
+
+          $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+          New-Item -Path $runKey -Force | Out-Null
+          $startupCommand = '"{0}" --background' -f $installedExecutable
+          Set-ItemProperty -Path $runKey -Name "ULTRON AI" -Value $startupCommand
+
+          $uninstaller = Join-Path (Split-Path $installedExecutable) "unins000.exe"
+          if (-not (Test-Path $uninstaller)) {
+            throw "The installer did not create an uninstaller."
+          }
+          $uninstall = Start-Process $uninstaller -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0 -or (Test-Path $installedExecutable)) {
+            throw "ULTRON uninstall failed or left the application executable behind."
+          }
+          if (Get-ItemPropertyValue -Path $runKey -Name "ULTRON AI" -ErrorAction SilentlyContinue) {
+            throw "The uninstaller left the ULTRON autostart registration behind."
           }
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: ULTRON-AI-win-x64
-          path: artifacts/release/ULTRON-AI-win-x64.exe
+          name: ULTRON-AI-Setup
+          path: artifacts/installer/ULTRON-AI-Setup.exe
           if-no-files-found: error
           retention-days: 90
-      - name: Report executable size
+      - name: Report installer size
         if: github.event_name != 'pull_request'
         shell: pwsh
         run: |
-          $exe = Get-Item "artifacts/release/ULTRON-AI-win-x64.exe"
-          "Self-contained Windows x64 EXE: {0:N1} MB" -f ($exe.Length / 1MB) >> $env:GITHUB_STEP_SUMMARY
+          $installer = Get-Item "artifacts/installer/ULTRON-AI-Setup.exe"
+          "Installable Windows x64 setup: {0:N1} MB" -f ($installer.Length / 1MB) >> $env:GITHUB_STEP_SUMMARY

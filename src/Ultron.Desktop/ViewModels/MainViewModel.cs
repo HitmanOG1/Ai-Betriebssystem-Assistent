@@ -26,6 +26,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly TaskStore _taskStore = new();
     private readonly SystemMetricsService _metrics = new();
     private readonly StorageOverviewService _storage = new();
+    private readonly WindowsStartupService _startup = new();
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _microphoneTimer;
     private CoreAudioInputMeter? _microphone;
@@ -44,9 +45,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _microphoneState = "Mikrofon aus";
     private string _microphoneButtonLabel = "Mikrofon testen";
     private double _microphoneLevel;
+    private bool _startWithWindows;
 
     public MainViewModel()
     {
+        _startWithWindows = _startup.IsEnabled;
         Navigation = new ObservableCollection<string>(NavigationItems);
         Tasks = [];
         MicrophoneBars = new ObservableCollection<double>(MicBarWeights.Select(_ => 3d));
@@ -125,6 +128,32 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public string TotalSize { get => _totalSize; private set => SetField(ref _totalSize, value); }
     public string MicrophoneState { get => _microphoneState; private set => SetField(ref _microphoneState, value); }
     public string MicrophoneButtonLabel { get => _microphoneButtonLabel; private set => SetField(ref _microphoneButtonLabel, value); }
+    public bool StartWithWindows
+    {
+        get => _startWithWindows;
+        set
+        {
+            if (_startWithWindows == value)
+            {
+                return;
+            }
+
+            try
+            {
+                _startup.SetEnabled(value);
+                _startWithWindows = value;
+                StatusMessage = value
+                    ? "ULTRON startet künftig bei der Windows-Anmeldung minimiert im Tray."
+                    : "Der ULTRON-Autostart wurde deaktiviert.";
+            }
+            catch (Exception exception)
+            {
+                StatusMessage = $"Autostart-Einstellung konnte nicht geändert werden: {exception.Message}";
+            }
+
+            OnPropertyChanged(nameof(StartWithWindows));
+        }
+    }
     public double MicrophoneLevel
     {
         get => _microphoneLevel;
@@ -179,7 +208,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             var items = await _taskStore.GetAllAsync();
-            Application.Current.Dispatcher.Invoke(() =>
+            System.Windows.Application.Current.Dispatcher.Invoke(() =>
             {
                 Tasks.Clear();
                 foreach (var task in items.OrderBy(item => item.IsCompleted).ThenBy(item => item.CreatedAt))
