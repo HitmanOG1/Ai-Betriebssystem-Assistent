@@ -93,7 +93,8 @@ jobs:
           if ($uninstall.ExitCode -ne 0 -or (Test-Path $installedExecutable)) {
             throw "ULTRON uninstall failed or left the application executable behind."
           }
-          if (Get-ItemPropertyValue -Path $runKey -Name "ULTRON AI" -ErrorAction SilentlyContinue) {
+          $startupRegistration = (Get-ItemProperty -Path $runKey)."ULTRON AI"
+          if ($startupRegistration) {
             throw "The uninstaller left the ULTRON autostart registration behind."
           }
       - uses: actions/upload-artifact@v4
