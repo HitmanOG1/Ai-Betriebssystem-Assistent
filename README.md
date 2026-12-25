@@ -5,19 +5,23 @@ Schlanke, deutschsprachige Windows-Desktop-App als lokale Basis für einen modul
 
 ## Windows-Download
 
-Der Windows-Installer [ULTRON-AI-Setup.exe herunterladen](https://github.com/HitmanOG1/Ai-Betriebssystem-Assistent/releases/download/v0.2.0-preview.1/ULTRON-AI-Setup.exe) installiert ULTRON ohne Administratorrechte unter `%LOCALAPPDATA%\Programs\ULTRON AI`. Er legt einen Startmenüeintrag und optional ein Desktop-Symbol an; die gebündelte Anwendung benötigt keine separate .NET-Installation. Das Installationsprogramm und der Deinstaller sind ausführbare Dateien, keine Inno-Setup-Projektdatei.
+Der Windows-Installer [ULTRON-AI-Setup.exe herunterladen](https://github.com/HitmanOG1/Ai-Betriebssystem-Assistent/releases/download/v0.3.0-preview.1/ULTRON-AI-Setup.exe) installiert ULTRON ohne Administratorrechte unter `%LOCALAPPDATA%\Programs\ULTRON AI`. Er legt einen Startmenüeintrag und optional ein Desktop-Symbol mit eigenem ULTRON-Symbol an; die Anwendung enthält die .NET-Laufzeit.
 
-Das Fenster bleibt nach Schließen oder Minimieren über das Tray-Symbol im Infobereich aktiv. Von dort lässt es sich wieder öffnen oder vollständig beenden. Den Windows-Autostart kannst du in **Einstellungen** aktivieren; der Start erfolgt dann minimiert. Der Installer löscht beim Deinstallieren keine persönlichen Aufgaben oder Einstellungen.
+Der animierte ULTRON-Kern bleibt unten rechts auf dem Desktop sichtbar, auch wenn du das Hauptfenster schließt. Der grüne Punkt und „LOKAL BEREIT“ zeigen an, dass die App läuft – **nicht**, dass ein KI- oder Sprachdienst verbunden ist. Ein Klick öffnet die App. Das Tray-Menü bietet Öffnen und Beenden. Den Windows-Autostart kannst du in **Einstellungen** aktivieren; der Start erfolgt dann im Hintergrund. Der Installer löscht beim Deinstallieren keine Aufgaben oder persönlichen Einstellungen.
 
 ## Projektstand
 
-**Phase 1 – Grundgerüst:** WPF-Oberfläche im dunklen ULTRON-Design, Navigation für die geplanten Module, Windows-Systemstatus (CPU/RAM), lokale Aufgabenverwaltung mit atomarer JSON-Speicherung, Speicherübersicht, sichere Cache-Löschung und Starter für Standardbrowser und Dokumente-Ordner. Das schwebende Orb unten rechts zeigt einen echten, lokal gemessenen Pegel des Windows-Standardmikrofons; Gerätewechsel werden während des Tests erkannt. Die Anzeige startet nur nach Klick, stoppt beim Schließen und speichert oder überträgt kein Audio.
+Verfügbar sind das deutschsprachige Dashboard mit CPU-/RAM-Anzeige, lokale Aufgaben, Speicherübersicht, Cache-Löschung, Standardbrowser-/Dokumente-Aktionen, ein manuell aktivierter lokaler Mikrofonpegel-Test, ein echter Text-Chat über OpenAI oder Ollama, Traybetrieb und optionaler Windows-Autostart. Das Navigationsmenü zeigt für jedes weitere Modul konkret den aktuellen Stand und notwendige Einrichtung, statt eine nicht vorhandene Funktion als verfügbar auszugeben.
 
-Nicht vorhandene Funktionen werden in der Oberfläche als **„Noch nicht implementiert“** angezeigt. Der Pegelmesser ist **keine Spracherkennung**: Sprach-zu-Text, Wake Word, TTS, KI-Anbieter, eine gerätespezifische Auswahl innerhalb von ULTRON, Integrationen und die übrigen Module sind noch nicht umgesetzt. Die Windows-Soundeinstellungen lassen sich direkt öffnen; beim Pegeltest folgt ULTRON dem dort gesetzten Standardmikrofon. Im Leerlauf wird kein Mikrofon überwacht.
+### KI-Schlüssel und Chat
+
+Öffne **Einstellungen → KI-Verbindung**. Wähle OpenAI oder Ollama, trage Modellname und gegebenenfalls Ollama-Adresse ein, speichere die Verbindung und nutze „Verbindung testen“. Für OpenAI fügst du den Schlüssel im Passwortfeld ein und klickst **„Schlüssel sicher speichern“**. Er wird ausschließlich im Windows-Anmeldeinformationsspeicher abgelegt, nicht in ULTRON-Dateien. Im **KI-Chat** sendest du Text an den ausgewählten Anbieter. ULTRON überträgt höchstens die letzten 12 Nachrichten mit maximal 3.000 Zeichen je Nachricht und begrenzt Antworten auf 1.024 Tokens. Eine Verbindung wird erst nach deiner Einrichtung und einer Chat-Anfrage hergestellt. OpenAI kann nutzungsabhängige Kosten verursachen; Preise und Limits legt OpenAI fest. Ollama erfordert eine eigene Installation und ein bereits heruntergeladenes Modell; ULTRON lädt keine Modelle automatisch.
+
+Das Mikrofon wird im Leerlauf nicht überwacht. Der manuelle Pegeltest misst lokal und nimmt kein Audio auf; er ist **keine Spracherkennung**. Wake Word, Sprach-zu-Text, Windows-TTS, ElevenLabs, OAuth für E-Mail/Kalender und weitere Integrationen sind noch nicht verfügbar. Die Modulseiten benennen fehlende Dienste und führen keine simulierten Aktionen aus.
 
 ## Oberfläche und Medien
 
-Der ULTRON-Orb, die Ringe und die Pegelanzeige sind eigenständige WPF-Vektorgrafiken, keine kopierten Film-Assets. Ein geprüftes Internetbild konnte während dieser Überarbeitung nicht abgerufen werden: DNS-Auflösung für NASA Images schlug in Shell und Browser fehl (`ERR_NAME_NOT_RESOLVED`). Deshalb ist derzeit kein externes Bild eingebettet; eine ungeprüfte oder möglicherweise geschützte Grafik wird nicht als Bildquelle ausgegeben.
+Der animierte Orb, das mehrstufige Windows-Symbol und die Menü-Icons verwenden eigens erstellte Vektorgrafiken und Schriftzeichen. Sie übernehmen weder Filmaufnahmen noch geschützte Ultron-/JARVIS-Figuren oder -Assets.
 
 ## Voraussetzungen und Build
 
@@ -27,13 +31,14 @@ Der ULTRON-Orb, die Ringe und die Pegelanzeige sind eigenständige WPF-Vektorgra
 ```powershell
 dotnet build ULTRON.sln -c Release
 dotnet run --project tests/Ultron.SmokeTests -c Release
+dotnet run --project tests/Ultron.WindowsSmokeTests -c Release
 ```
 
-Der Smoke-Test für den plattformneutralen Kern kann auf unterstützten .NET-10-Systemen ausgeführt werden.
+Der Core-Smoke-Test läuft plattformübergreifend. Der Windows-Smoke-Test prüft auf Windows den Anmeldeinformationsspeicher, Ollama-Chat, Kontextlimits und das Ablehnen unverschlüsselter Verbindungen zu entfernten Hosts.
 
 ## Datenspeicherung
 
-Aufgaben liegen in `%LOCALAPPDATA%\ULTRON AI\tasks.json`. Der Cache wird nicht automatisch erstellt oder geleert; die Cache-Löschfunktion greift ausschließlich auf `%LOCALAPPDATA%\ULTRON AI\Cache` zu. Persönliche Aufgaben werden dabei nicht gelöscht. Die Speicherübersicht misst den Anwendungsordner sowie die vorgesehenen lokalen Ordner für Sprache, Cache und Modelle.
+Aufgaben liegen in `%LOCALAPPDATA%\ULTRON AI\tasks.json`. KI-Anbieter, Modell und Ollama-Adresse liegen in `ai-settings.json`; API-Schlüssel werden **nicht** in dieser Datei gespeichert, sondern über die Windows-Anmeldeinformationsverwaltung geschützt. Der Chatverlauf bleibt im Arbeitsspeicher und wird nicht dauerhaft gespeichert. Der Cache wird nicht automatisch erstellt oder geleert; die Cache-Löschfunktion greift ausschließlich auf `%LOCALAPPDATA%\ULTRON AI\Cache` zu.
 
 ## Speicher
 
@@ -41,12 +46,11 @@ Es werden keine zusätzlichen NuGet-Pakete, Modelle, Audioaufzeichnungen oder ex
 
 ## Roadmap
 
-1. Plattformunabhängiger Kern, Aufgabenpersistenz, Windows-Dashboard.
-2. Tray, Autostart und kontrollierte Programmverwaltung.
-3. Lokale Spracheingabe, konfigurierbares Wake Word, Windows-TTS und optionale KI-Adapter.
-4. Einstellungen und freigabebasierte Integrationen, danach schrittweise Produktivitätsmodule.
-5. Speicherübersicht, gezielte Tests und tatsächliche Release-Größenmessung.
+1. **Verfügbar:** Windows-Dashboard, lokale Aufgaben, Speicherübersicht, Tray-Orb, eigener Programm-/Tray-Icon, Autostart und OpenAI-/Ollama-Text-Chat.
+2. **Als nächste Produktstufen:** geprüfter Startmenü-Programmmanager, Dateisuche und lokale Erinnerungen.
+3. **Optionale Integrationen:** Sprach-zu-Text/Wake Word/TTS sowie OAuth für E-Mail und Kalender. Diese benötigen separate Implementierungen, Berechtigungen und teilweise zusätzliche Komponenten.
+4. **Später:** Automatisierungen, Wissensdatenbank, Smart Home, Drittanbieter-Plugins und Installer-Updates.
 
 ## Windows-Veröffentlichung
 
-Auf Windows erzeugt `scripts/publish-windows.ps1` die selbstenthaltende x64-Anwendung und `artifacts/installer/ULTRON-AI-Setup.exe`. Dafür werden .NET 10 SDK und Inno Setup 6 benötigt. Der Installer wird pro Benutzer erstellt; keine Administratorrechte oder zusätzlichen Sprachmodelle sind erforderlich. Der CI-Workflow baut, installiert, startet im Hintergrund und deinstalliert das Setup testweise. Die unabhängige Umsetzung orientiert sich am OpenUltron-Konzept eines sichtbaren Desktop-Orbs und kontrollierten Hintergrundbetriebs; Code und Grafiken anderer Projekte werden nicht übernommen.
+Auf Windows erzeugt `scripts/publish-windows.ps1` die selbstenthaltende x64-Anwendung und `artifacts/installer/ULTRON-AI-Setup.exe`. Das Symbol kann mit `python scripts/create-app-icon.py` reproduziert werden. Für den Installer werden .NET 10 SDK und Inno Setup 6 benötigt. Der CI-Workflow baut, installiert, startet im Hintergrund und deinstalliert das Setup testweise.

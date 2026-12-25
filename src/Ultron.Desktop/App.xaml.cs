@@ -32,7 +32,13 @@ public partial class App : System.Windows.Application
         }
 
         base.OnStartup(e);
-        MainWindow = new MainWindow();
-        MainWindow.Show();
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+        var orbWindow = new UltronOrbWindow(mainWindow);
+        orbWindow.Show();
+        if (!e.Args.Contains("--background", StringComparer.OrdinalIgnoreCase))
+        {
+            mainWindow.Show();
+        }
     }
 }

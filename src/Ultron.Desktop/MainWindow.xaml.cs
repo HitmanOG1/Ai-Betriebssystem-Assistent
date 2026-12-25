@@ -1,17 +1,22 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
-using System.Windows.Forms;
+using System.Windows.Controls;
+using Forms = System.Windows.Forms;
 
 namespace Ultron.Desktop;
 
 public partial class MainWindow : Window
 {
-    private readonly NotifyIcon _trayIcon;
+    private readonly Forms.NotifyIcon _trayIcon;
+    private readonly System.Drawing.Icon _appIcon;
+    private readonly Stream _iconResourceStream;
     private bool _exitRequested;
 
     public MainWindow()
     {
         InitializeComponent();
+        (_appIcon, _iconResourceStream) = LoadApplicationIcon();
         _trayIcon = CreateTrayIcon();
         Closing += OnClosing;
         StateChanged += (_, _) =>
@@ -33,6 +38,8 @@ public partial class MainWindow : Window
         {
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
+            _appIcon.Dispose();
+            _iconResourceStream.Dispose();
             if (DataContext is IDisposable disposable)
             {
                 disposable.Dispose();
@@ -40,26 +47,42 @@ public partial class MainWindow : Window
         };
     }
 
-    private NotifyIcon CreateTrayIcon()
+    private Forms.NotifyIcon CreateTrayIcon()
     {
-        var openItem = new ToolStripMenuItem("ULTRON AI öffnen");
+        var openItem = new Forms.ToolStripMenuItem("ULTRON AI öffnen");
         openItem.Click += (_, _) => Dispatcher.BeginInvoke(ShowFromTray);
 
-        var exitItem = new ToolStripMenuItem("Beenden");
+        var exitItem = new Forms.ToolStripMenuItem("Beenden");
         exitItem.Click += (_, _) => Dispatcher.BeginInvoke(ExitApplication);
 
-        var menu = new ContextMenuStrip();
+        var menu = new Forms.ContextMenuStrip();
         menu.Items.Add(openItem);
-        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(exitItem);
 
-        return new NotifyIcon
+        return new Forms.NotifyIcon
         {
             Text = "ULTRON AI",
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = _appIcon,
             ContextMenuStrip = menu,
             Visible = true
         };
+    }
+
+    private static (System.Drawing.Icon Icon, Stream Stream) LoadApplicationIcon()
+    {
+        var resource = System.Windows.Application.GetResourceStream(
+            new Uri("pack://application:,,,/Assets/ultron.ico"))
+            ?? throw new InvalidOperationException("Das ULTRON-Anwendungssymbol konnte nicht geladen werden.");
+        try
+        {
+            return (new System.Drawing.Icon(resource.Stream), resource.Stream);
+        }
+        catch
+        {
+            resource.Stream.Dispose();
+            throw;
+        }
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -87,7 +110,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowFromTray()
+    public void ShowFromTray()
     {
         ShowInTaskbar = true;
         Show();
@@ -99,5 +122,23 @@ public partial class MainWindow : Window
     {
         _exitRequested = true;
         Close();
+        System.Windows.Application.Current.Shutdown();
+    }
+
+    private void SaveApiKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ViewModels.MainViewModel viewModel
+            && viewModel.SaveOpenAiApiKey(ApiKeyInput.Password))
+        {
+            ApiKeyInput.Clear();
+        }
+    }
+
+    private void SaveAiSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ViewModels.MainViewModel viewModel)
+        {
+            viewModel.SaveAiSettings();
+        }
     }
 }

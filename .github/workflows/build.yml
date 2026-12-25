@@ -18,6 +18,7 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build ULTRON.sln --configuration Release
       - run: dotnet run --project tests/Ultron.SmokeTests --configuration Release
+      - run: dotnet run --project tests/Ultron.WindowsSmokeTests --configuration Release
       - name: Publish self-contained Windows executable
         if: github.event_name != 'pull_request'
         run: >-
@@ -59,6 +60,12 @@ jobs:
           if (-not (Test-Path $installedExecutable)) {
             throw "The installer did not create the expected per-user application."
           }
+
+          $appIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($installedExecutable)
+          if (-not $appIcon) {
+            throw "The published application does not have its ULTRON icon."
+          }
+          $appIcon.Dispose()
 
           $startMenuShortcut = Join-Path $env:APPDATA "Microsoft/Windows/Start Menu/Programs/ULTRON AI/ULTRON AI.lnk"
           if (-not (Test-Path $startMenuShortcut)) {

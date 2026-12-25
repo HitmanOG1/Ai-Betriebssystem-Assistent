@@ -5,9 +5,13 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationIcon>Assets\ultron.ico</ApplicationIcon>
     <AssemblyName>ULTRON AI</AssemblyName>
     <RootNamespace>Ultron.Desktop</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\ultron.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Ultron.Core/Ultron.Core.csproj" />
   </ItemGroup>

@@ -8,6 +8,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ultron.Desktop", "src\Ultro
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ultron.SmokeTests", "tests\Ultron.SmokeTests\Ultron.SmokeTests.csproj", "{DA616BBE-70B5-483C-A025-87BDA9D76EB4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ultron.WindowsSmokeTests", "tests\Ultron.WindowsSmokeTests\Ultron.WindowsSmokeTests.csproj", "{7F7BCA77-D314-463D-A49B-5AC9163318BD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,5 +28,9 @@ Global
 		{DA616BBE-70B5-483C-A025-87BDA9D76EB4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DA616BBE-70B5-483C-A025-87BDA9D76EB4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DA616BBE-70B5-483C-A025-87BDA9D76EB4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7F7BCA77-D314-463D-A49B-5AC9163318BD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7F7BCA77-D314-463D-A49B-5AC9163318BD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7F7BCA77-D314-463D-A49B-5AC9163318BD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7F7BCA77-D314-463D-A49B-5AC9163318BD}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
