@@ -143,9 +143,9 @@ public sealed class WindowsCredentialStore
         public System.Runtime.InteropServices.ComTypes.FILETIME LastWritten;
         public uint CredentialBlobSize;
         public IntPtr CredentialBlob;
+        public uint Persist;
         public uint AttributeCount;
         public IntPtr Attributes;
-        public uint Persist;
         public IntPtr TargetAlias;
         [MarshalAs(UnmanagedType.LPWStr)]
         public string? UserName;
